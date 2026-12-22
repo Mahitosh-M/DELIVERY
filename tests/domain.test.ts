@@ -305,6 +305,23 @@ describe("Delivery lifecycle", () => {
   });
 });
 describe("Trips and odometer", () => {
+  it("accepts a vehicle shared by both home shops", () => {
+    run("admin", {
+      type: "saveMaster",
+      kind: "vehicles",
+      value: { ...s.vehicles[0], homeShopIds: ["SHOP_A", "SHOP_S"] },
+    });
+    expect(s.vehicles[0].homeShopIds).toEqual(["SHOP_A", "SHOP_S"]);
+    expect(s.vehicles[0].homeShopId).toBeUndefined();
+  });
+  it("explains when a released route is no longer in the connected workspace", () => {
+    expect(() => run(manager, {
+      type: "routeAction",
+      id: "missing-trip",
+      action: "Release",
+      note: "Reviewed",
+    })).toThrow(/Synchronise and open the current route/);
+  });
   it("prevents overlapping active vehicle shifts", () => {
     prepared();
     const second = trip("trip-2");

@@ -48,6 +48,10 @@ export async function syncWorkspace(identity:ConnectedIdentity){const key=identi
 export async function executeReviewed(identity:ConnectedIdentity, command:Command) {
  if(identity.role==='DRIVER')throw new Error('Manager review required');
  const accountDb=db;
+ if(command.type==='routeAction'&&command.action==='Release'){
+  await flushPending(identity);
+  await refreshWorkspace(identity);
+ }
  const pending=(await accountDb.pending.toArray()).find(p=>p.actorId===identity.actorId && p.applyAfterAck && JSON.stringify(p.command)===JSON.stringify(command));
  if(!pending){
   await flushPending(identity);
