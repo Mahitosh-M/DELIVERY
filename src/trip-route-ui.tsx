@@ -1,9 +1,7 @@
 import { AdminExplanation } from './components/AdminExplanation';
 import {useEffect,useState} from 'react';
 import {useApp} from './context';
-import {RouteMap} from './components/RouteMap';
 import {buildTripRoute} from './smart-routing';
-import {validPoint} from './route-geo';
 import type {Trip} from './domain';
 import type {WeeklyRoute} from './weekly-routes';
 import {Modal,Field,Form} from './ui';
@@ -20,11 +18,10 @@ function PlannerBudget({trip,route}:{trip:Trip;route?:WeeklyRoute|null}){
 }
 export function PlannerRoutePreview({trip,route}:{trip:Trip;route?:WeeklyRoute|null}){
  const {state}=useApp();let snapshot,error='';try{snapshot=buildTripRoute(state,trip,route??null,new Date().toISOString());}catch(e){error=(e as Error).message;}
- const points=snapshot?.points??route?.stops.filter(validPoint).map(s=>({...s,lat:s.lat!,lng:s.lng!}))??[];
  const packages=trip.stops.reduce((n,st)=>n+(state.jobs.find(j=>j.id===st.jobId)?.remaining??0),0),minutes=route?.referenceMinutes;
  const departure=(route?.departure??'08:00').split(':').map(Number),total=minutes===undefined?null:departure[0]*60+departure[1]+minutes+(snapshot?.points.reduce((n,p)=>n+p.durationMinutes,0)??0);
  const arrival=total===null?null:`${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}${total>=1440?' next day':''}`;
- return <section className="panel smart-panel"><h3>Planned itinerary</h3><div className="stats"><div className="summary-box"><strong>{trip.stops.length}</strong><small>Orders / visits</small></div><div className="summary-box"><strong>{packages}</strong><small>Packages</small></div><div className="summary-box"><strong>{snapshot?.points.filter(p=>p.customerId).length??'—'}</strong><small>Physical customer stops</small></div></div><RouteMap points={points} colour={route?.colour}/>{error&&<p className="notice" role="alert">{error}. Save a draft while locations are being confirmed.</p>}{route?.referenceKm!==undefined&&<p>Template reference: {route.referenceKm} road km, {route.referenceMinutes} driving minutes. Additional customer detours are not calculated.</p>}{arrival&&<p>Planning arrival: <strong>{arrival}</strong> · target {route?.targetArrival??'17:00'}. Based on supplied driving time and stop durations, without live traffic.</p>}<PlannerBudget trip={trip} route={route}/><AdminExplanation><small>Time-window stops stay fixed during suggestions. Road routing / traffic ETA is not configured.</small></AdminExplanation></section>;
+ return <section className="panel smart-panel"><h3>Planned stops</h3><div className="stats"><div className="summary-box"><strong>{trip.stops.length}</strong><small>Orders / visits</small></div><div className="summary-box"><strong>{packages}</strong><small>Packages</small></div><div className="summary-box"><strong>{snapshot?.points.filter(p=>p.customerId).length??'—'}</strong><small>Physical customer stops</small></div></div>{error&&<p className="notice" role="alert">{error}. Save a draft and review its stop list.</p>}{route?.referenceKm!==undefined&&<p>Reference distance: {route.referenceKm} km, estimated driving time: {route.referenceMinutes} minutes.</p>}{arrival&&<p>Planning arrival: <strong>{arrival}</strong> · target {route?.targetArrival??'17:00'}.</p>}<PlannerBudget trip={trip} route={route}/></section>;
 }
 export function ActiveRouteAmend({trip}:{trip:Trip}){
  const {state,user,act}=useApp(),[open,setOpen]=useState(false),[order,setOrder]=useState<string[]>([]),[note,setNote]=useState('');

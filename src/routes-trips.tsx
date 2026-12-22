@@ -2,7 +2,6 @@ import { AdminExplanation } from './components/AdminExplanation';
 import { DeliveryProgressRow } from './components/DeliveryProgressRow';
 import { isDeliveryLoaded } from './delivery-progress';
 import { nextItineraryPoint } from './smart-routing';
-import {suggestConstrainedStops} from './smart-routing';
 import {PlannerRoutePreview,ActiveRouteAmend} from './trip-route-ui';
 import {wholePaise} from './domain';
 import {useSession} from './integration/session';
@@ -16,9 +15,7 @@ import {
   Plus,
   ArrowUp,
   ArrowDown,
-  MapPin,
   Phone,
-  Navigation,
   Truck,
   Check,
   ChevronRight,
@@ -113,8 +110,7 @@ export function RoutesPage() {
         </button>
       </div>
       <div className="notice">
-        Manual stop order is authoritative. Geographic suggestions are
-        straight-line estimates, not road distances.
+        Manual stop order is authoritative. Arrange stops using the move buttons.
       </div>
       <div className="toolbar">
         <Field label="Scheduled date">
@@ -249,7 +245,6 @@ function RouteEditor({
     ];
     set({ ...t, stops });
   }
-  function suggest(){try{set({...t,stops:suggestConstrainedStops(state,t,catalog.find(r=>r.id===t.routeTemplateId)??t.routeSnapshot?.template)});notify('Geographic suggestion applied within mandatory waypoint segments; locked and time-window stops retained.');}catch(e){notify((e as Error).message,true);}}
   return (
     <Modal
       title={initial.revision ? "Edit route" : "Plan a delivery route"}
@@ -471,13 +466,7 @@ function RouteEditor({
           <section>
             <div className="flex-between">
               <h3>Stop order · {t.stops.length}</h3>
-              <button type="button" className="link" onClick={suggest}>
-                Suggest order
-              </button>
             </div>
-            <AdminExplanation><small className="muted">
-              Approximate coordinate-based order, no road-distance estimate.
-            </small></AdminExplanation>
             {t.stops.map((st, i) => (
               <div className="stop-order" key={st.id}>
                 <span className="stop-number">{i + 1}</span>
@@ -829,7 +818,6 @@ export function TripDetail() {
                       Delivery paused: {j.sourceBlocked}
                     </p>
                   )}
-                  {j?.sourceBlocked && !isDriver && !st.completed && ['Released','Active'].includes(t.status) && <button onClick={()=>{const note=window.prompt('Review the latest confirmed CISapp pin. Enter the reason. Changes to customer, packages or route must be handled in Trip Planner.');if(note?.trim())perform(()=>act({type:'reviewLocation',id:j.id,note,revision:t.revision}));}}>Review latest source pin</button>}
                   {isDriver && st.kind === 'Delivery' && !j && <p role="alert" className="notice">Delivery details are missing. Synchronise before loading these boxes.</p>}
                   {isDriver && j && <DeliveryProgressRow
                     trip={t} stop={st} job={j} busy={busy || !!t.pendingRouteAcknowledgements?.includes(user.id)}
@@ -844,14 +832,6 @@ export function TripDetail() {
                       href={`tel:${j?.phone ?? c.phone}`}
                     >
                       <Phone size={14} /> Call
-                    </a>
-                    <a
-                      className="secondary small"
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat !== undefined && c.lng !== undefined ? `${c.lat},${c.lng}` : address)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <Navigation size={14} /> Navigate
                     </a>
                     {isDriver && !j && st.kind !== 'Delivery' && t.status === 'Active' && !st.completed && <>
                       {!st.arrivedAt && <button className="secondary small" onClick={() => perform(() => act({type:'arrive',tripId:t.id,stopId:st.id}))}>Arrived</button>}
@@ -1302,27 +1282,6 @@ function DeliveryOutcome({
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            if (!navigator.geolocation) {
-              notify("Location is not available on this device.", true);
-              return;
-            }
-            navigator.geolocation.getCurrentPosition(
-              (p) => {
-                setLocation(`${p.coords.latitude},${p.coords.longitude}`);
-                notify("Location captured locally");
-              },
-              () =>
-                notify("Location unavailable or permission declined.", true),
-            );
-          }}
-        >
-          <MapPin size={14} />{" "}
-          {location ? "Location captured" : "Add optional location"}
-        </button>
         <AdminExplanation><p className="muted text-xs">
           Remaining packages require manager reconciliation. Invoice values are
           not changed.

@@ -289,7 +289,7 @@ export function validateBackup(input: unknown): Snapshot {
   for (const t of state.trips) {
     if(t.routeSnapshot){
       assert(Number.isSafeInteger(t.routeSnapshot.revision)&&t.routeSnapshot.revision>=0&&Array.isArray(t.routeSnapshot.points),'Invalid saved itinerary');
-      assert(t.routeSnapshot.points.every(p=>validPoint(p)&&typeof p.id==='string'&&Array.isArray(p.stopIds)&&p.stopIds.every(id=>t.stops.some(st=>st.id===id))),'Broken saved route location or stop reference');
+      assert(t.routeSnapshot.points.every(p=>typeof p.id==='string'&&Array.isArray(p.stopIds)&&p.stopIds.every(id=>t.stops.some(st=>st.id===id))&&((p.lat===undefined&&p.lng===undefined)||(p.lat!==undefined&&p.lng!==undefined&&validPoint(p)))),'Broken saved route stop or stop reference');
     }
     assert(
       has(state.vehicles, t.vehicleId) &&

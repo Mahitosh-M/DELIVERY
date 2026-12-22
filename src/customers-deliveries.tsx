@@ -14,7 +14,7 @@ import {
   type InvoiceReference,
   type DeliveryJob,
 } from "./domain";
-import { Plus, MapPin, Phone } from "lucide-react";
+import { Plus, Phone } from "lucide-react";
 export function CustomersPage() {
   const { state, user, act } = useApp();
   const [query, setQuery] = useState("");
@@ -258,7 +258,6 @@ function JobReview({ id, onClose }: { id: string; onClose: () => void }) {
         <h3>{state.customers.find((c) => c.id === j.customerId)?.name}</h3>
         <Badge>{j.status}</Badge>
         <p>
-          <MapPin size={14} />
           {j.address}
         </p>
         <p>
